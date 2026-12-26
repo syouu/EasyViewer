@@ -324,11 +324,21 @@ public sealed class CpuBridgeSensor : ISensorSource
     }
 }
 
-/// <summary>优先桥接 DLL；缺失或初始化失败时自动回退到 CLI 临时实现。</summary>
+/// <summary>优先进程内直接调 SDK；失败再试桥接 DLL，最后回退 CLI 临时实现。</summary>
 public static class CpuSensorFactory
 {
     public static ISensorSource Create()
     {
+        var sdk = new SdkCpuSensor();
+        if (sdk.IsAvailable)
+        {
+            Log.Write("[CPU] 使用 Ryzen Master SDK（进程内）");
+            return sdk;
+        }
+
+        Log.Write($"[CPU] 进程内 SDK 不可用（{sdk.LastError}），回退 CLI");
+        sdk.Dispose();
+
         var bridge = new CpuBridgeSensor();
         if (bridge.IsAvailable)
         {
@@ -336,7 +346,6 @@ public static class CpuSensorFactory
             return bridge;
         }
 
-        Log.Write($"[CPU] 桥接不可用（{bridge.LastError}），回退 CLI");
         bridge.Dispose();
         return new CpuCliSensor();
     }

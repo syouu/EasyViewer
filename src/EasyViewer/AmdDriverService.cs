@@ -17,37 +17,11 @@ internal static class AmdDriverService
     private const string DriverPath = @"C:\Program Files\AMD\RyzenMasterSDK\bin\AMDRyzenMasterDriver.sys";
 
     /// <summary>
-    /// 睡眠前停掉驱动。实测（2026-12-26）：系统从睡眠/低功耗状态恢复后，驱动会进入
-    /// “服务 RUNNING 但 Platform init failed”的坏状态，且之后 sc stop 会卡在 STOP_PENDING，
-    /// 只能重启机器。睡眠前先停掉、唤醒后再启动可以避免驱动跨睡眠。
+    /// 注意：不要试图在睡眠前用 sc stop 停这个驱动。实测（2026-12-26）该驱动一旦
+    /// stop 就会永久卡在 STOP_PENDING，唤醒后 sc start 返回 1056（服务实例已在运行），
+    /// 只能重启机器才能恢复。现在恢复路径是进程内保持 SDK 平台对象，唤醒时调用
+    /// ICPUEx::EnablePowerMonitorFromResume()。
     /// </summary>
-    public static void StopBeforeSleep()
-    {
-        try
-        {
-            var (code, output) = Run($"stop {ServiceName}");
-            Log.Write($"[驱动] 睡眠前停止服务 code={code} {output.Trim()}");
-        }
-        catch (Exception ex)
-        {
-            Log.Write("[驱动] 睡眠前停止异常: " + ex.Message);
-        }
-    }
-
-    /// <summary>唤醒后重新启动驱动。</summary>
-    public static void StartAfterResume()
-    {
-        try
-        {
-            var (code, output) = Run($"start {ServiceName}");
-            Log.Write($"[驱动] 唤醒后启动服务 code={code} {output.Trim()}");
-        }
-        catch (Exception ex)
-        {
-            Log.Write("[驱动] 唤醒后启动异常: " + ex.Message);
-        }
-    }
-
     /// <summary>返回服务当前是否可用（运行中）。</summary>
     public static bool Ensure()
     {

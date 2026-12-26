@@ -153,14 +153,16 @@ public partial class TaskbarBarWindow : Window
             var evt = (int)wParam.ToInt64();
             if (evt == PbtApmSuspend)
             {
-                Log.Write("[电源] 收到挂起通知，停止 AMD 驱动服务");
-                AmdDriverService.StopBeforeSleep();
+                // 不要在这里停驱动的内核服务：实测该驱动 sc stop 会永久卡在 STOP_PENDING
+                // （2026-12-26 21:58 的教训），唤醒后 sc start 得到 1056，驱动失效直到重启。
+                Log.Write("[电源] 收到挂起通知");
             }
             else if (evt == PbtApmResumeSuspend || evt == PbtApmResumeAutomatic)
             {
-                Log.Write("[电源] 收到唤醒通知，重新启动 AMD 驱动服务");
-                AmdDriverService.StartAfterResume();
-                // 唤醒后补一次自愈（服务可能缺失/未起）
+                Log.Write("[电源] 收到唤醒通知");
+                // 不要调 SDK 的 EnablePowerMonitorFromResume：实测该版本会崩溃（0xC0000005）。
+                // 唤醒后进程内 SDK 可能暂时读失败，SdkCpuSensor 会自动回退到 CLI（新进程 Init），
+                // 等驱动恢复后读数自动回来。
                 AmdDriverService.Ensure();
             }
         }
@@ -565,6 +567,14 @@ public partial class TaskbarBarWindow : Window
         }
     }
 
+    private string? GetCpuError() => _cpu switch
+    {
+        CpuCliSensor cli => cli.LastError,
+        SdkCpuSensor sdk => sdk.LastError,
+        CpuBridgeSensor bridge => bridge.LastError,
+        _ => null,
+    };
+
     private async Task CpuLoopAsync(CancellationToken token)
     {
         Log.Write($"[采集] CPU={_cpu.Name} 可用={_cpu.IsAvailable}");
@@ -581,10 +591,10 @@ public partial class TaskbarBarWindow : Window
                     value = c;
                     _lastCpuError = null;
                 }
-                else if (_cpu is CpuCliSensor cli && !string.IsNullOrEmpty(cli.LastError) && cli.LastError != _lastCpuError)
+                else if (GetCpuError() is { Length: > 0 } err && err != _lastCpuError)
                 {
-                    _lastCpuError = cli.LastError;
-                    Log.Write("[CPU] 读取失败: " + cli.LastError);
+                    _lastCpuError = err;
+                    Log.Write("[CPU] 读取失败: " + err);
                 }
 
                 if (_cpuUsageMeter.TryRead(out var u)) usage = u;
