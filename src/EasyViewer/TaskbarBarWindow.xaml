@@ -1,0 +1,67 @@
+<Window x:Class="EasyViewer.TaskbarBarWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="EasyViewer"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ShowInTaskbar="False"
+        Topmost="True"
+        ResizeMode="NoResize"
+        ShowActivated="False"
+        Focusable="False"
+        WindowStartupLocation="Manual"
+        Width="84" Height="48"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True">
+
+    <Window.ContextMenu>
+        <ContextMenu>
+            <MenuItem Header="设置…" Click="OnSettingsClick" />
+            <MenuItem Header="重新定位" Click="OnRelocateClick" />
+            <Separator />
+            <MenuItem Header="退出" Click="OnExitClick" />
+        </ContextMenu>
+    </Window.ContextMenu>
+
+    <!-- 背景必须是 alpha=1 而不是完全透明：分层窗口按像素 alpha 做命中测试，
+         alpha=0 会让鼠标事件穿透到任务栏，导致 tooltip / 右键菜单只在字形上可用 -->
+    <Grid x:Name="Root" Background="#01000000"
+          ToolTipService.InitialShowDelay="400"
+          ToolTipService.ShowDuration="8000">
+        <StackPanel x:Name="Rows"
+                    Orientation="Vertical"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Left"
+                    Margin="2,0,0,0">
+            <StackPanel x:Name="CpuRow" Orientation="Horizontal" Margin="0,0,0,1">
+                <TextBlock x:Name="CpuLabel" Text="CPU"
+                           FontFamily="Segoe UI Variable Display, Segoe UI"
+                           FontSize="9" Width="23" VerticalAlignment="Center" />
+                <TextBlock x:Name="CpuValue" Text="--°" MinWidth="36" TextAlignment="Right"
+                           FontFamily="Segoe UI Variable Display, Segoe UI"
+                           FontSize="15" FontWeight="SemiBold"
+                           Typography.NumeralAlignment="Tabular" />
+                <TextBlock x:Name="CpuUsageText" Text="" MinWidth="34" TextAlignment="Right"
+                           Margin="4,0,0,0" VerticalAlignment="Center"
+                           FontFamily="Segoe UI Variable Display, Segoe UI"
+                           FontSize="11"
+                           Typography.NumeralAlignment="Tabular" />
+            </StackPanel>
+            <StackPanel x:Name="GpuRow" Orientation="Horizontal">
+                <TextBlock x:Name="GpuLabel" Text="GPU"
+                           FontFamily="Segoe UI Variable Display, Segoe UI"
+                           FontSize="9" Width="23" VerticalAlignment="Center" />
+                <TextBlock x:Name="GpuValue" Text="--°" MinWidth="36" TextAlignment="Right"
+                           FontFamily="Segoe UI Variable Display, Segoe UI"
+                           FontSize="15" FontWeight="SemiBold"
+                           Typography.NumeralAlignment="Tabular" />
+                <TextBlock x:Name="GpuUsageText" Text="" MinWidth="34" TextAlignment="Right"
+                           Margin="4,0,0,0" VerticalAlignment="Center"
+                           FontFamily="Segoe UI Variable Display, Segoe UI"
+                           FontSize="11"
+                           Typography.NumeralAlignment="Tabular" />
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</Window>
